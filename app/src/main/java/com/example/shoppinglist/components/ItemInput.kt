@@ -1,14 +1,8 @@
 package com.example.shoppinglist.components
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,8 +15,7 @@ import com.example.shoppinglist.ui.theme.ShoppingListTheme
 @Composable
 fun ItemInput(
     text: String,
-    onTextChange: (String) -> Unit,
-    onAddItem: () -> Unit
+    onTextChange: (String) -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -32,15 +25,11 @@ fun ItemInput(
             value = text,
             onValueChange = onTextChange,
             label = { Text("Add new item") },
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(16.dp)
+            // Modifikasi modifier agar mengisi lebar penuh
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            singleLine = true
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Button(onClick = onAddItem) {
-            Icon(imageVector = Icons.Default.Add, contentDescription = "Add Item")
-            Spacer(modifier = Modifier.width(4.dp))
-            Text("Add")
-        }
     }
 }
 
@@ -48,6 +37,6 @@ fun ItemInput(
 @Composable
 fun ItemInputPreview() {
     ShoppingListTheme {
-        ItemInput(text = "Milk", onTextChange = {}, onAddItem = {})
+        ItemInput(text = "Milk", onTextChange = {})
     }
 }

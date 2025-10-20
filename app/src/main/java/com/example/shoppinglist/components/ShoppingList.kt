@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,7 +38,10 @@ import com.example.shoppinglist.ui.theme.ShoppingListTheme
 import kotlinx.coroutines.delay
 
 @Composable
-fun ShoppingList(items: List<String>) {
+fun ShoppingList(
+    items: List<Pair<String, String>>,
+    onItemClick: (Pair<String, String>) -> Unit
+) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -45,17 +49,19 @@ fun ShoppingList(items: List<String>) {
         contentPadding = PaddingValues(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(items, key = { it }) { item ->
-            AnimatedShoppingListItem(item = item)
+        items(items, key = { it.first + it.second }) { item ->
+            AnimatedShoppingListItem(item = item, onItemClick = onItemClick)
         }
     }
 }
 
 @Composable
-fun AnimatedShoppingListItem(item: String) {
+fun AnimatedShoppingListItem(
+    item: Pair<String, String>,
+    onItemClick: (Pair<String, String>) -> Unit
+) {
     var isVisible by remember { mutableStateOf(false) }
 
-    // Trigger animasi saat item pertama kali muncul
     LaunchedEffect(item) {
         delay(100)
         isVisible = true
@@ -66,41 +72,31 @@ fun AnimatedShoppingListItem(item: String) {
         enter = fadeIn(animationSpec = tween(600)) +
                 expandVertically(animationSpec = tween(600))
     ) {
-        ShoppingListItem(item)
+        ShoppingListItem(item, onItemClick = onItemClick)
     }
 }
 
 @Composable
-fun ShoppingListItem(item: String) {
+fun ShoppingListItem(
+    item: Pair<String, String>,
+    onItemClick: (Pair<String, String>) -> Unit
+) {
     var isSelected by remember { mutableStateOf(false) }
-    var isPressed by remember { mutableStateOf(false) }
 
-    // Animasi warna
     val backgroundColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else if (isPressed) {
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         animationSpec = tween(300),
         label = "backgroundColor"
     )
 
     val contentColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
+        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         animationSpec = tween(300),
         label = "contentColor"
     )
 
-    // Animasi elevasi
     val elevation by animateDpAsState(
-        targetValue = if (isPressed) 12.dp else if (isSelected) 8.dp else 4.dp,
+        targetValue = if (isSelected) 8.dp else 4.dp,
         animationSpec = tween(200),
         label = "elevation"
     )
@@ -112,17 +108,15 @@ fun ShoppingListItem(item: String) {
                 elevation = elevation,
                 shape = RoundedCornerShape(16.dp),
                 clip = false
-            )
-            .clickable {
-                isSelected = !isSelected
-            },
+            ),
+
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = backgroundColor,
             contentColor = contentColor
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = androidx.compose.foundation.BorderStroke(
+        border = BorderStroke(
             width = 1.dp,
             color = if (isSelected) {
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
@@ -134,38 +128,49 @@ fun ShoppingListItem(item: String) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
+
+            Row(
                 modifier = Modifier
-                    .size(36.dp)
-                    .shadow(2.dp, shape = RoundedCornerShape(50))
-                    .background(
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(50)
-                    ),
-                contentAlignment = Alignment.Center
+                    .weight(1f) // Ambil sisa ruang
+                    .clickable { onItemClick(item) } // Klik di sini untuk DETAIL
+                    .padding(vertical = 12.dp), // Beri padding internal
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .shadow(2.dp, shape = RoundedCornerShape(50))
+                        .background(
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(50)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = item.first.firstOrNull()?.uppercase() ?: "?",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                // Nama item
                 Text(
-                    text = item.firstOrNull()?.uppercase() ?: "?",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                    text = item.first, // Tampilkan nama item
+                    style = MaterialTheme.typography.titleMedium,
+                    color = contentColor,
                 )
             }
 
-            // Nama item
-            Text(
-                text = item,
-                style = MaterialTheme.typography.titleMedium,
-                color = contentColor,
-                modifier = Modifier.weight(1f)
-            )
-
-            // Icon status
             Surface(
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier
+                    .size(32.dp)
+                    .clickable { isSelected = !isSelected }, // Klik di sini untuk mencentang list yg sudah dilakukan
                 shape = RoundedCornerShape(8.dp),
                 color = if (isSelected) {
                     MaterialTheme.colorScheme.primary
@@ -196,7 +201,15 @@ fun ShoppingListPreview() {
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            ShoppingList(items = listOf("Susu Segar", "Roti Tawar", "Telur Ayam", "Apel Fuji", "Daging Sapi"))
+            val dummyItems = listOf(
+                "Susu Segar" to "2L",
+                "Roti Tawar" to "1 bungkus",
+                "Telur Ayam" to ""
+            )
+            ShoppingList(
+                items = dummyItems,
+                onItemClick = {}
+            )
         }
     }
 }
